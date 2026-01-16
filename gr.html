@@ -1,0 +1,978 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rubric Grader (Local)</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:#121a33;
+      --panel2:#0f1630;
+      --card:#151f3d;
+      --text:#e8ecff;
+      --muted:#aeb7e6;
+      --muted2:#7f89c8;
+      --line:#27325d;
+      --accent:#7aa2ff;
+      --accent2:#53e3c2;
+      --warn:#ffcc66;
+      --danger:#ff6b6b;
+      --ok:#62d26f;
+      --shadow: 0 12px 28px rgba(0,0,0,.35);
+      --radius: 16px;
+      --radius2: 12px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 600px at 20% -10%, rgba(122,162,255,.25), transparent 60%),
+                  radial-gradient(1000px 600px at 100% 20%, rgba(83,227,194,.18), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+    }
+    a{color:inherit}
+    button, input{
+      font:inherit;
+    }
+    .app{
+      min-height:100vh;
+      display:flex;
+      gap:16px;
+      padding:16px;
+    }
+    .sidebar{
+      width:360px;
+      max-width: 100%;
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.06);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+    }
+    .main{
+      flex:1;
+      min-width:0;
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.06);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+    }
+    .hdr{
+      padding:14px 16px;
+      border-bottom:1px solid rgba(255,255,255,.06);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      background: rgba(0,0,0,.10);
+    }
+    .hdr h1{
+      margin:0;
+      font-size:16px;
+      letter-spacing:.2px;
+    }
+    .sub{
+      color:var(--muted);
+      font-size:12px;
+      margin-top:2px;
+    }
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:6px 10px;
+      border-radius:999px;
+      background: rgba(122,162,255,.12);
+      border:1px solid rgba(122,162,255,.25);
+      color: var(--text);
+      font-size:12px;
+      white-space:nowrap;
+    }
+    .pill.warn{
+      background: rgba(255,204,102,.10);
+      border-color: rgba(255,204,102,.25);
+    }
+    .pill.ok{
+      background: rgba(98,210,111,.10);
+      border-color: rgba(98,210,111,.25);
+    }
+    .actions{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+    .btn{
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.06);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius: 12px;
+      cursor:pointer;
+      transition: transform .04s ease, background .12s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:hover{ background: rgba(255,255,255,.09); }
+    .btn:active{ transform: scale(.99); }
+    .btn.primary{
+      background: rgba(122,162,255,.16);
+      border-color: rgba(122,162,255,.35);
+    }
+    .btn.danger{
+      background: rgba(255,107,107,.12);
+      border-color: rgba(255,107,107,.35);
+    }
+    .btn.ghost{
+      background: transparent;
+    }
+    .content{
+      padding:14px;
+      overflow:auto;
+      flex:1;
+    }
+    .card{
+      background: rgba(0,0,0,.14);
+      border:1px solid rgba(255,255,255,.06);
+      border-radius: var(--radius2);
+      padding:12px;
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:12px;
+    }
+    .row{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .field{
+      flex:1;
+      min-width: 160px;
+    }
+    .label{
+      font-size:12px;
+      color:var(--muted);
+      margin-bottom:6px;
+    }
+    .input{
+      width:100%;
+      padding:11px 12px;
+      border-radius: 12px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      outline:none;
+    }
+    .input::placeholder{color: rgba(232,236,255,.45)}
+    .hint{
+      font-size:12px;
+      color:var(--muted2);
+      margin-top:6px;
+    }
+
+    .studentList{
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+    .studentItem{
+      width:100%;
+      text-align:left;
+      padding:10px 12px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,.06);
+      background: rgba(0,0,0,.10);
+      cursor:pointer;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .studentItem:hover{ background: rgba(0,0,0,.16); }
+    .studentItem.active{
+      background: rgba(122,162,255,.16);
+      border-color: rgba(122,162,255,.35);
+    }
+    .studentName{
+      font-weight:600;
+      font-size:14px;
+      line-height:1.2;
+    }
+    .studentMeta{
+      font-size:12px;
+      color:var(--muted);
+      margin-top:2px;
+    }
+    .studentScore{
+      font-size:12px;
+      color: var(--text);
+      white-space:nowrap;
+      opacity:.9;
+      display:flex;
+      flex-direction:column;
+      align-items:flex-end;
+      gap:4px;
+    }
+    .badge{
+      padding:4px 8px;
+      border-radius:999px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+    }
+    .badge.incomplete{
+      background: rgba(255,204,102,.10);
+      border-color: rgba(255,204,102,.30);
+      color: var(--warn);
+    }
+
+    .sectionTitle{
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      gap:12px;
+      margin: 6px 2px 10px;
+    }
+    .sectionTitle h2{
+      margin:0;
+      font-size:14px;
+      letter-spacing:.2px;
+    }
+    .sectionTitle .small{
+      font-size:12px;
+      color:var(--muted);
+      white-space:nowrap;
+    }
+    .rubricItem{
+      display:grid;
+      grid-template-columns: 1fr auto;
+      gap:10px;
+      padding:10px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,.06);
+      background: rgba(0,0,0,.10);
+      margin-bottom:8px;
+    }
+    .rubricItem .title{
+      font-weight:600;
+      font-size:14px;
+      line-height:1.25;
+    }
+    .rubricItem .max{
+      font-size:12px;
+      color:var(--muted);
+      margin-top:3px;
+    }
+
+    .stepper{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      justify-content:flex-end;
+    }
+    .stepper button{
+      width:38px;
+      height:38px;
+      border-radius: 12px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.06);
+      color:var(--text);
+      cursor:pointer;
+      font-weight:700;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .stepper button:hover{ background: rgba(255,255,255,.09); }
+    .stepper input{
+      width:60px;
+      text-align:center;
+      padding:10px 8px;
+      border-radius: 12px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.06);
+      color:var(--text);
+      outline:none;
+    }
+    .stepper .maxBtn{
+      width:auto;
+      padding:0 10px;
+      font-size:12px;
+      font-weight:600;
+      opacity:.95;
+    }
+    .totalsBar{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      padding:12px;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,.06);
+      background: rgba(0,0,0,.12);
+    }
+    .totalsLeft{
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+      min-width: 180px;
+    }
+    .totalsLeft .big{
+      font-size:18px;
+      font-weight:800;
+      letter-spacing:.2px;
+    }
+    .totalsLeft .small{
+      font-size:12px;
+      color:var(--muted);
+    }
+    .progress{
+      flex:1;
+      min-width:160px;
+      height:10px;
+      border-radius:999px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.08);
+      overflow:hidden;
+    }
+    .progress > div{
+      height:100%;
+      width:0%;
+      background: linear-gradient(90deg, rgba(122,162,255,.85), rgba(83,227,194,.85));
+    }
+
+    .empty{
+      padding:16px;
+      border:1px dashed rgba(255,255,255,.14);
+      background: rgba(0,0,0,.08);
+      border-radius: 16px;
+      color:var(--muted);
+      line-height:1.35;
+    }
+
+    .mobileTop{
+      display:none;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      padding:12px 14px;
+      border-bottom:1px solid rgba(255,255,255,.06);
+      background: rgba(0,0,0,.10);
+    }
+    .mobileTop .btn{
+      padding:10px 12px;
+      border-radius: 12px;
+    }
+
+    @media (max-width: 980px){
+      .app{ flex-direction:column; }
+      .sidebar{ width:100%; }
+      .main{ width:100%; }
+    }
+    @media (max-width: 560px){
+      .hdr{ display:none; }
+      .mobileTop{ display:flex; }
+      .content{ padding:12px; }
+      .rubricItem{ grid-template-columns: 1fr; }
+      .stepper{ justify-content:flex-start; }
+      .stepper input{ width:72px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="hdr">
+        <div>
+          <h1>Students</h1>
+          <div class="sub">Local-only grading (saved in this browser)</div>
+        </div>
+        <div class="pill" id="maxPill">Max: 60</div>
+      </div>
+
+      <div class="content">
+        <div class="grid">
+          <div class="card">
+            <div class="row">
+              <div class="field">
+                <div class="label">Find student</div>
+                <input class="input" id="search" placeholder="Search by name / period" />
+              </div>
+            </div>
+
+            <div class="row" style="margin-top:10px">
+              <button class="btn primary" id="newStudentBtn">+ New student</button>
+              <button class="btn" id="exportBtn">Export CSV</button>
+              <button class="btn danger" id="clearBtn" title="Deletes all saved grades">Clear all</button>
+            </div>
+
+            <div class="hint" id="storageHint"></div>
+          </div>
+
+          <div class="card">
+            <div class="row" style="justify-content:space-between">
+              <div>
+                <div style="font-weight:700">Graded</div>
+                <div class="hint" id="countHint"></div>
+              </div>
+              <div class="pill ok" id="autosavePill">Autosave: on</div>
+            </div>
+
+            <div style="height:10px"></div>
+            <div class="studentList" id="studentList"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="hdr" id="mainHdr">
+        <div>
+          <h1 id="studentTitle">Rubric</h1>
+          <div class="sub" id="studentSubtitle">Select a student to begin</div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="renameBtn">Edit name</button>
+          <button class="btn" id="duplicateBtn">Duplicate</button>
+          <button class="btn danger" id="deleteBtn">Delete</button>
+        </div>
+      </div>
+
+      <div class="mobileTop">
+        <button class="btn" id="toggleSidebarBtn">Students</button>
+        <div class="pill" id="mobileTotalPill">Total: —</div>
+      </div>
+
+      <div class="content" id="mainContent"></div>
+    </main>
+  </div>
+
+<script>
+(() => {
+  const STORAGE_KEY = "rubric_grader_v1";
+
+  // Rubric extracted from the provided image (max total should be 60).
+  const RUBRIC = [
+    {
+      section: "General",
+      items: [
+        { id: "labels_every_component", label: "Labels: for every component (ie “Elective Options,” “Long-Term SMART Goal,” “Family Visions,” etc.)", max: 2 },
+        { id: "name_large_period", label: "First and Last name written large, with a small class period notation", max: 2 },
+      ]
+    },
+    {
+      section: "Written Components",
+      items: [
+        { id: "elective_10", label: "10 Elective Options", max: 10 },
+        { id: "wl_art_cte_6", label: "6 WL/Art/CTE Options", max: 6 },
+        { id: "pe_health_2", label: "2 PE/Health", max: 2 },
+        { id: "la_4", label: "4 LA Options", max: 4 },
+        { id: "math_3", label: "3 Math Options", max: 3 },
+        { id: "science_3", label: "3 Science Options", max: 3 },
+        { id: "social_studies_4", label: "4 Social Studies", max: 4 },
+        { id: "extracurricular_3", label: "3 Extracurricular Options", max: 3 },
+        { id: "ideal_gpa", label: "Ideal GPA", max: 1 },
+        { id: "ideal_avg_grade", label: "Ideal average grade per class", max: 1 },
+        { id: "long_term_smart", label: "Long-Term SMART Goal", max: 1 },
+        { id: "progress_long_term", label: "Progress Update for Long-Term SMART Goal", max: 1 },
+        { id: "short_term_smart", label: "Short-Term SMART Goal", max: 1 },
+        // Image shows repeated “Long-Term” here; likely intended “Short-Term”.
+        { id: "progress_short_term", label: "Progress Update (listed as “Long-Term” on rubric)", max: 1 },
+      ]
+    },
+    {
+      section: "Visual Components",
+      items: [
+        { id: "pics_extracurricular", label: "3 pictures that represent your Extra-Curricular Options", max: 3 },
+        { id: "pics_social_life", label: "3 Social Life Vision pictures", max: 3 },
+        { id: "pics_health", label: "3 Health Vision pictures", max: 3 },
+        { id: "pics_family", label: "3 Family Vision pictures", max: 3 },
+        { id: "pics_post_hs", label: "3 Post-HS Vision pictures", max: 3 },
+      ]
+    }
+  ];
+
+  const ALL_ITEMS = RUBRIC.flatMap(s => s.items);
+  const MAX_TOTAL = ALL_ITEMS.reduce((a, it) => a + it.max, 0);
+
+  // --- State ---
+  let state = loadState();
+  if (!state.selectedId && state.students.length) state.selectedId = state.students[0].id;
+  persist();
+
+  // --- Elements ---
+  const els = {
+    maxPill: document.getElementById("maxPill"),
+    autosavePill: document.getElementById("autosavePill"),
+    storageHint: document.getElementById("storageHint"),
+    countHint: document.getElementById("countHint"),
+    search: document.getElementById("search"),
+    studentList: document.getElementById("studentList"),
+    mainContent: document.getElementById("mainContent"),
+    studentTitle: document.getElementById("studentTitle"),
+    studentSubtitle: document.getElementById("studentSubtitle"),
+    mobileTotalPill: document.getElementById("mobileTotalPill"),
+
+    newStudentBtn: document.getElementById("newStudentBtn"),
+    exportBtn: document.getElementById("exportBtn"),
+    clearBtn: document.getElementById("clearBtn"),
+    renameBtn: document.getElementById("renameBtn"),
+    duplicateBtn: document.getElementById("duplicateBtn"),
+    deleteBtn: document.getElementById("deleteBtn"),
+
+    sidebar: document.getElementById("sidebar"),
+    toggleSidebarBtn: document.getElementById("toggleSidebarBtn"),
+  };
+
+  // --- UI helpers ---
+  function fmtPct(n){ return (Math.round(n * 10) / 10).toFixed(1) + "%"; }
+  function clampInt(v, min, max){
+    if (v === "" || v === null || v === undefined) return null;
+    const n = Number(v);
+    if (!Number.isFinite(n)) return null;
+    const i = Math.round(n);
+    return Math.max(min, Math.min(max, i));
+  }
+  function nowIso(){ return new Date().toISOString(); }
+  function shortDate(iso){
+    if (!iso) return "";
+    const d = new Date(iso);
+    return d.toLocaleString(undefined, { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" });
+  }
+
+  function computeStudentTotals(stu){
+    const scores = stu.scores || {};
+    let total = 0;
+    let missing = 0;
+    for (const it of ALL_ITEMS){
+      const v = scores[it.id];
+      if (v === null || v === undefined || v === "") { missing++; continue; }
+      const n = clampInt(v, 0, it.max);
+      if (n === null) { missing++; continue; }
+      total += n;
+    }
+    return { total, max: MAX_TOTAL, pct: MAX_TOTAL ? (total / MAX_TOTAL) * 100 : 0, missing };
+  }
+
+  // --- Storage ---
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { students: [], selectedId: null };
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.students)) throw new Error("bad state");
+      return { students: parsed.students, selectedId: parsed.selectedId || null };
+    }catch(e){
+      return { students: [], selectedId: null };
+    }
+  }
+  function persist(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  // --- CRUD ---
+  function addStudent({name, period}){
+    const id = (crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
+    const stu = {
+      id,
+      name: name.trim(),
+      period: (period || "").trim(),
+      scores: {},
+      createdAt: nowIso(),
+      updatedAt: nowIso()
+    };
+    state.students.unshift(stu);
+    state.selectedId = id;
+    persist();
+    render();
+  }
+
+  function updateStudent(id, patch){
+    const idx = state.students.findIndex(s => s.id === id);
+    if (idx < 0) return;
+    state.students[idx] = { ...state.students[idx], ...patch, updatedAt: nowIso() };
+    persist();
+  }
+
+  function deleteStudent(id){
+    const idx = state.students.findIndex(s => s.id === id);
+    if (idx < 0) return;
+    state.students.splice(idx, 1);
+    if (state.selectedId === id){
+      state.selectedId = state.students[0]?.id || null;
+    }
+    persist();
+    render();
+  }
+
+  function duplicateStudent(id){
+    const s = state.students.find(x => x.id === id);
+    if (!s) return;
+    addStudent({
+      name: s.name + " (copy)",
+      period: s.period
+    });
+    // copy scores
+    const newly = state.students.find(x => x.id === state.selectedId);
+    newly.scores = JSON.parse(JSON.stringify(s.scores || {}));
+    newly.updatedAt = nowIso();
+    persist();
+    render();
+  }
+
+  // --- Render ---
+  function render(){
+    // Max pill + check sum
+    els.maxPill.textContent = "Max: " + MAX_TOTAL;
+    els.maxPill.classList.toggle("warn", MAX_TOTAL !== 60);
+    els.maxPill.classList.toggle("ok", MAX_TOTAL === 60);
+    els.maxPill.title = (MAX_TOTAL === 60) ? "Rubric totals to 60" : ("Rubric totals to " + MAX_TOTAL + " (expected 60)");
+
+    // Storage hint
+    const used = state.students.length;
+    els.countHint.textContent = used ? `${used} student${used===1?"":"s"} saved` : "No students saved yet";
+    els.storageHint.textContent = "Saved in this browser only (localStorage).";
+
+    // Student list
+    const q = (els.search.value || "").trim().toLowerCase();
+    const students = [...state.students].sort((a,b) => (b.updatedAt||"").localeCompare(a.updatedAt||""));
+    const filtered = q
+      ? students.filter(s => (s.name + " " + (s.period||"")).toLowerCase().includes(q))
+      : students;
+
+    els.studentList.innerHTML = "";
+    if (!filtered.length){
+      const div = document.createElement("div");
+      div.className = "empty";
+      div.textContent = q ? "No matches." : "Add a student to start grading.";
+      els.studentList.appendChild(div);
+    } else {
+      for (const s of filtered){
+        const { total, missing } = computeStudentTotals(s);
+        const btn = document.createElement("button");
+        btn.className = "studentItem" + (s.id === state.selectedId ? " active" : "");
+        btn.onclick = () => {
+          state.selectedId = s.id;
+          persist();
+          render();
+          if (window.innerWidth <= 980){
+            // keep as-is; on very small screens, sidebar toggle handles visibility
+          }
+        };
+
+        const left = document.createElement("div");
+        const name = document.createElement("div");
+        name.className = "studentName";
+        name.textContent = s.name || "(unnamed)";
+        const meta = document.createElement("div");
+        meta.className = "studentMeta";
+        meta.textContent = `${s.period ? "Period " + s.period + " • " : ""}Updated ${shortDate(s.updatedAt)}`;
+        left.appendChild(name);
+        left.appendChild(meta);
+
+        const right = document.createElement("div");
+        right.className = "studentScore";
+        const score = document.createElement("div");
+        score.className = "badge";
+        score.textContent = `${total}/${MAX_TOTAL}`;
+        const inc = document.createElement("div");
+        inc.className = "badge" + (missing ? " incomplete" : "");
+        inc.textContent = missing ? `${missing} unscored` : "Complete";
+        right.appendChild(score);
+        right.appendChild(inc);
+
+        btn.appendChild(left);
+        btn.appendChild(right);
+        els.studentList.appendChild(btn);
+      }
+    }
+
+    // Main panel
+    const current = state.students.find(s => s.id === state.selectedId) || null;
+
+    if (!current){
+      els.studentTitle.textContent = "Rubric";
+      els.studentSubtitle.textContent = "Select a student to begin";
+      els.mobileTotalPill.textContent = "Total: —";
+      els.renameBtn.disabled = true;
+      els.deleteBtn.disabled = true;
+      els.duplicateBtn.disabled = true;
+
+      els.mainContent.innerHTML = `
+        <div class="empty">
+          <div style="font-weight:700;margin-bottom:6px">No student selected</div>
+          <div>Add a student from the left, then enter scores for each rubric item. Scores autosave.</div>
+          <div style="margin-top:10px;color:var(--muted2)">Rubric max total detected: <b>${MAX_TOTAL}</b> (expected 60).</div>
+        </div>
+      `;
+      return;
+    }
+
+    els.renameBtn.disabled = false;
+    els.deleteBtn.disabled = false;
+    els.duplicateBtn.disabled = false;
+
+    const totals = computeStudentTotals(current);
+    els.studentTitle.textContent = current.name || "(unnamed)";
+    els.studentSubtitle.textContent = `${current.period ? "Period " + current.period + " • " : ""}${totals.total}/${MAX_TOTAL} • ${fmtPct(totals.pct)}${totals.missing ? " • " + totals.missing + " unscored" : ""}`;
+    els.mobileTotalPill.textContent = `Total: ${totals.total}/${MAX_TOTAL}`;
+
+    // Build rubric UI
+    els.mainContent.innerHTML = "";
+    const topCard = document.createElement("div");
+    topCard.className = "card";
+
+    const topRow = document.createElement("div");
+    topRow.className = "row";
+    topRow.style.justifyContent = "space-between";
+
+    const left = document.createElement("div");
+    left.className = "totalsLeft";
+    const big = document.createElement("div");
+    big.className = "big";
+    big.textContent = `${totals.total}/${MAX_TOTAL} (${fmtPct(totals.pct)})`;
+    const small = document.createElement("div");
+    small.className = "small";
+    small.textContent = totals.missing ? `${totals.missing} item(s) unscored` : `All items scored • Updated ${shortDate(current.updatedAt)}`;
+    left.appendChild(big);
+    left.appendChild(small);
+
+    const prog = document.createElement("div");
+    prog.className = "progress";
+    const fill = document.createElement("div");
+    fill.style.width = `${Math.max(0, Math.min(100, totals.pct))}%`;
+    prog.appendChild(fill);
+
+    topRow.appendChild(left);
+    topRow.appendChild(prog);
+    topCard.appendChild(topRow);
+    els.mainContent.appendChild(topCard);
+
+    // sections
+    for (const sec of RUBRIC){
+      const secCard = document.createElement("div");
+      secCard.className = "card";
+      const secItems = sec.items;
+
+      const secMax = secItems.reduce((a,i) => a + i.max, 0);
+      const secTotal = secItems.reduce((a,i) => {
+        const v = clampInt((current.scores||{})[i.id], 0, i.max);
+        return a + (v === null ? 0 : v);
+      }, 0);
+
+      const titleRow = document.createElement("div");
+      titleRow.className = "sectionTitle";
+      const h2 = document.createElement("h2");
+      h2.textContent = sec.section;
+      const sm = document.createElement("div");
+      sm.className = "small";
+      sm.textContent = `${secTotal}/${secMax}`;
+      titleRow.appendChild(h2);
+      titleRow.appendChild(sm);
+      secCard.appendChild(titleRow);
+
+      for (const it of secItems){
+        secCard.appendChild(renderRubricItem(current, it));
+      }
+      els.mainContent.appendChild(secCard);
+    }
+  }
+
+  function renderRubricItem(student, item){
+    const wrap = document.createElement("div");
+    wrap.className = "rubricItem";
+
+    const left = document.createElement("div");
+    const t = document.createElement("div");
+    t.className = "title";
+    t.textContent = item.label;
+    const m = document.createElement("div");
+    m.className = "max";
+    m.textContent = `Max: ${item.max}`;
+    left.appendChild(t);
+    left.appendChild(m);
+
+    const right = document.createElement("div");
+    right.className = "stepper";
+
+    const minus = document.createElement("button");
+    minus.type = "button";
+    minus.textContent = "−";
+
+    const inp = document.createElement("input");
+    inp.type = "number";
+    inp.min = "0";
+    inp.max = String(item.max);
+    inp.inputMode = "numeric";
+    inp.value = (student.scores && student.scores[item.id] !== undefined && student.scores[item.id] !== null)
+      ? String(student.scores[item.id])
+      : "";
+
+    const plus = document.createElement("button");
+    plus.type = "button";
+    plus.textContent = "+";
+
+    const maxBtn = document.createElement("button");
+    maxBtn.type = "button";
+    maxBtn.className = "maxBtn";
+    maxBtn.textContent = "Max";
+
+    function setScore(next){
+      const v = (next === "" ? null : clampInt(next, 0, item.max));
+      // store null for blank; number for actual
+      if (!student.scores) student.scores = {};
+      if (v === null) {
+        delete student.scores[item.id];
+        inp.value = "";
+      } else {
+        student.scores[item.id] = v;
+        inp.value = String(v);
+      }
+      updateStudent(student.id, { scores: student.scores });
+      render(); // simple + robust; rubric is small
+    }
+
+    minus.onclick = () => {
+      const cur = clampInt(inp.value, 0, item.max);
+      const next = (cur === null) ? 0 : Math.max(0, cur - 1);
+      setScore(next);
+    };
+    plus.onclick = () => {
+      const cur = clampInt(inp.value, 0, item.max);
+      const next = (cur === null) ? 1 : Math.min(item.max, cur + 1);
+      setScore(next);
+    };
+    maxBtn.onclick = () => setScore(item.max);
+
+    inp.onchange = () => {
+      if (inp.value === "") return setScore("");
+      setScore(inp.value);
+    };
+
+    right.appendChild(minus);
+    right.appendChild(inp);
+    right.appendChild(plus);
+    right.appendChild(maxBtn);
+
+    wrap.appendChild(left);
+    wrap.appendChild(right);
+    return wrap;
+  }
+
+  // --- Actions ---
+  els.newStudentBtn.onclick = () => {
+    const name = prompt("Student name:");
+    if (!name || !name.trim()) return;
+    const period = prompt("Class period (optional):") || "";
+    addStudent({ name, period });
+  };
+
+  els.renameBtn.onclick = () => {
+    const s = state.students.find(x => x.id === state.selectedId);
+    if (!s) return;
+    const name = prompt("Student name:", s.name || "");
+    if (name === null) return;
+    const period = prompt("Class period (optional):", s.period || "");
+    if (period === null) return;
+    updateStudent(s.id, { name: name.trim(), period: (period||"").trim() });
+    render();
+  };
+
+  els.deleteBtn.onclick = () => {
+    const s = state.students.find(x => x.id === state.selectedId);
+    if (!s) return;
+    if (confirm(`Delete "${s.name || "this student"}"? This cannot be undone.`)){
+      deleteStudent(s.id);
+    }
+  };
+
+  els.duplicateBtn.onclick = () => {
+    const s = state.students.find(x => x.id === state.selectedId);
+    if (!s) return;
+    duplicateStudent(s.id);
+  };
+
+  els.exportBtn.onclick = () => exportCSV();
+
+  els.clearBtn.onclick = () => {
+    if (!state.students.length) return;
+    if (confirm("Clear ALL saved students and grades from this browser? This cannot be undone.")){
+      state = { students: [], selectedId: null };
+      persist();
+      render();
+    }
+  };
+
+  els.search.oninput = () => render();
+
+  // Mobile: simple sidebar toggle by hiding it
+  let sidebarHidden = false;
+  els.toggleSidebarBtn.onclick = () => {
+    sidebarHidden = !sidebarHidden;
+    els.sidebar.style.display = sidebarHidden ? "none" : "flex";
+    els.toggleSidebarBtn.textContent = sidebarHidden ? "Students" : "Hide";
+  };
+
+  function exportCSV(){
+    const cols = [
+      "Student Name",
+      "Period",
+      "Total",
+      "Max",
+      "Percent",
+      ...ALL_ITEMS.map(it => it.label + ` (/${it.max})`)
+    ];
+
+    const lines = [];
+    lines.push(cols.map(csvCell).join(","));
+
+    const students = [...state.students].sort((a,b) => (a.name||"").localeCompare(b.name||""));
+    for (const s of students){
+      const totals = computeStudentTotals(s);
+      const row = [
+        s.name || "",
+        s.period || "",
+        totals.total,
+        totals.max,
+        (Math.round(totals.pct * 10) / 10).toFixed(1),
+        ...ALL_ITEMS.map(it => {
+          const v = s.scores ? s.scores[it.id] : undefined;
+          return (v === undefined || v === null || v === "") ? "" : clampInt(v, 0, it.max);
+        })
+      ];
+      lines.push(row.map(csvCell).join(","));
+    }
+
+    const csv = lines.join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "rubric_grades.csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2500);
+  }
+
+  function csvCell(v){
+    const s = (v === null || v === undefined) ? "" : String(v);
+    // escape quotes; wrap if needed
+    const needs = /[",\n]/.test(s);
+    const out = s.replace(/"/g, '""');
+    return needs ? `"${out}"` : out;
+  }
+
+  // initial render
+  render();
+})();
+</script>
+</body>
+</html>
