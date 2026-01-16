@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assignment Grader</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+
+        .card h2 {
+            color: #333;
+            font-size: 1.1rem;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .tab:not(.active) {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .tab:hover:not(.active) {
+            background: #e0e0e0;
+        }
+
+        .view {
+            display: none;
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .section-title {
+            font-weight: 700;
+            color: #667eea;
+            margin: 20px 0 12px 0;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .rubric-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .rubric-item:last-child {
+            border-bottom: none;
+        }
+
+        .rubric-label {
+            flex: 1;
+            font-size: 0.9rem;
+            color: #333;
+            padding-right: 12px;
+        }
+
+        .score-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .score-btn {
+            width: 36px;
+            height: 36px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .score-btn.minus {
+            background: #ffebee;
+            color: #e53935;
+        }
+
+        .score-btn.plus {
+            background: #e8f5e9;
+            color: #43a047;
+        }
+
+        .score-btn:active {
+            transform: scale(0.95);
+        }
+
+        .score-display {
+            min-width: 50px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .score-display .current {
+            color: #667eea;
+        }
+
+        .score-display .max {
+            color: #999;
+        }
+
+        .total-display {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 16px;
+            border-radius: 12px;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .total-display .label {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            margin-bottom: 4px;
+        }
+
+        .total-display .score {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .total-display .percentage {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin-top: 4px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5a6fd6;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-success {
+            background: #43a047;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #388e3c;
+        }
+
+        .btn-danger {
+            background: #e53935;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c62828;
+        }
+
+        .student-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .student-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .student-item:hover {
+            background: #e9ecef;
+        }
+
+        .student-item.selected {
+            background: #e8eaf6;
+            border: 2px solid #667eea;
+        }
+
+        .student-name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .student-score {
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .student-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .student-actions .btn {
+            flex: 1;
+            padding: 10px;
+            font-size: 0.9rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 400px;
+            width: 100%;
+            transform: scale(0.9);
+            transition: transform 0.3s;
+        }
+
+        .modal-overlay.show .modal {
+            transform: scale(1);
+        }
+
+        .modal h3 {
+            margin-bottom: 12px;
+            color: #333;
+        }
+
+        .modal p {
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-actions .btn {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        @media (max-width: 400px) {
+            .rubric-label {
+                font-size: 0.85rem;
+            }
+            
+            .score-btn {
+                width: 32px;
+                height: 32px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📋 Assignment Grader</h1>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('grade')">Grade</button>
+            <button class="tab" onclick="switchTab('students')">Students</button>
+        </div>
+
+        <!-- Grading View -->
+        <div id="gradeView" class="view active">
+            <div class="card">
+                <h2>Student Information</h2>
+                <div class="input-group">
+                    <label for="studentName">Student Name</label>
+                    <input type="text" id="studentName" placeholder="Enter student name...">
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Rubric (60 points total)</h2>
+                
+                <div class="section-title">General Requirements</div>
+                <div id="generalSection"></div>
+                
+                <div class="section-title">Written Components</div>
+                <div id="writtenSection"></div>
+                
+                <div class="section-title">Visual Components</div>
+                <div id="visualSection"></div>
+
+                <div class="total-display">
+                    <div class="label">Total Score</div>
+                    <div class="score" id="totalScore">0 / 60</div>
+                    <div class="percentage" id="percentage">0%</div>
+                </div>
+
+                <button class="btn btn-success" onclick="saveStudent()">💾 Save Student</button>
+                <button class="btn btn-secondary" onclick="clearForm()">🔄 Clear Form</button>
+            </div>
+        </div>
+
+        <!-- Students View -->
+        <div id="studentsView" class="view">
+            <div class="card">
+                <h2>Saved Students (<span id="studentCount">0</span>)</h2>
+                <div id="studentList" class="student-list"></div>
+            </div>
+            
+            <button class="btn btn-primary" onclick="exportToCSV()">📊 Download as Spreadsheet</button>
+            <button class="btn btn-danger" onclick="confirmClearAll()">🗑️ Clear All Data</button>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <h3 id="modalTitle">Confirm</h3>
+            <p id="modalMessage">Are you sure?</p>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-danger" id="modalConfirm" onclick="clearAllData()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Rubric items with their max points
+        const rubricItems = {
+            general: [
+                { id: 'labels', label: 'Labels for every component', max: 2 },
+                { id: 'name', label: 'First and Last name written large', max: 2 }
+            ],
+            written: [
+                { id: 'elective', label: '10 Elective Options', max: 10 },
+                { id: 'wlartcte', label: '6 WL/Art/CTE Options', max: 6 },
+                { id: 'pehealth', label: '2 PE/Health', max: 2 },
+                { id: 'la', label: '4 LA Options', max: 4 },
+                { id: 'math', label: '3 Math Options', max: 3 },
+                { id: 'science', label: '3 Science Options', max: 3 },
+                { id: 'social', label: '4 Social Studies', max: 4 },
+                { id: 'extracurricular', label: '3 Extracurricular Options', max: 3 },
+                { id: 'gpa', label: 'Ideal GPA', max: 1 },
+                { id: 'avggrade', label: 'Ideal average grade per class', max: 1 },
+                { id: 'longterm', label: 'Long-Term SMART Goal', max: 1 },
+                { id: 'longtermupdate', label: 'Progress Update for Long-Term SMART Goal', max: 1 },
+                { id: 'shortterm', label: 'Short-Term SMART Goal', max: 1 },
+                { id: 'shorttermupdate', label: 'Progress Update for Short-Term SMART Goal', max: 1 }
+            ],
+            visual: [
+                { id: 'extrapics', label: '3 Extra-Curricular pictures', max: 3 },
+                { id: 'socialpics', label: '3 Social Life Vision pictures', max: 3 },
+                { id: 'healthpics', label: '3 Health Vision pictures', max: 3 },
+                { id: 'familypics', label: '3 Family Vision pictures', max: 3 },
+                { id: 'posthspics', label: '3 Post-HS Vision pictures', max: 3 }
+            ]
+        };
+
+        // Current scores
+        let scores = {};
+        let editingStudentId = null;
+
+        // Initialize
+        function init() {
+            // Verify total points
+            let totalMax = 0;
+            Object.values(rubricItems).forEach(section => {
+                section.forEach(item => totalMax += item.max);
+            });
+            console.log('Total max points:', totalMax); // Should be 60
+
+            // Initialize scores
+            Object.values(rubricItems).forEach(section => {
+                section.forEach(item => {
+                    scores[item.id] = 0;
+                });
+            });
+
+            // Render rubric
+            renderRubricSection('general', 'generalSection');
+            renderRubricSection('written', 'writtenSection');
+            renderRubricSection('visual', 'visualSection');
+
+            // Load students
+            loadStudents();
+            updateTotal();
+        }
+
+        function renderRubricSection(sectionKey, containerId) {
+            const container = document.getElementById(containerId);
+            const items = rubricItems[sectionKey];
+            
+            container.innerHTML = items.map(item => `
+                <div class="rubric-item">
+                    <span class="rubric-label">${item.label}</span>
+                    <div class="score-selector">
+                        <button class="score-btn minus" onclick="adjustScore('${item.id}', -1)">−</button>
+                        <div class="score-display">
+                            <span class="current" id="score-${item.id}">0</span><span class="max">/${item.max}</span>
+                        </div>
+                        <button class="score-btn plus" onclick="adjustScore('${item.id}', 1)">+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function adjustScore(id, delta) {
+            const item = findItem(id);
+            if (!item) return;
+
+            const newScore = scores[id] + delta;
+            if (newScore >= 0 && newScore <= item.max) {
+                scores[id] = newScore;
+                document.getElementById(`score-${id}`).textContent = newScore;
+                updateTotal();
+            }
+        }
+
+        function findItem(id) {
+            for (const section of Object.values(rubricItems)) {
+                const item = section.find(i => i.id === id);
+                if (item) return item;
+            }
+            return null;
+        }
+
+        function updateTotal() {
+            const total = Object.values(scores).reduce((sum, score) => sum + score, 0);
+            document.getElementById('totalScore').textContent = `${total} / 60`;
+            document.getElementById('percentage').textContent = `${Math.round((total / 60) * 100)}%`;
+        }
+
+        function saveStudent() {
+            const nameInput = document.getElementById('studentName');
+            const name = nameInput.value.trim();
+            
+            if (!name) {
+                showToast('Please enter a student name');
+                nameInput.focus();
+                return;
+            }
+
+            const total = Object.values(scores).reduce((sum, score) => sum + score, 0);
+            
+            const student = {
+                id: editingStudentId || Date.now().toString(),
+                name: name,
+                scores: { ...scores },
+                total: total,
+                date: new Date().toISOString()
+            };
+
+            // Get existing students
+            let students = JSON.parse(localStorage.getItem('gradedStudents') || '[]');
+            
+            if (editingStudentId) {
+                // Update existing
+                const index = students.findIndex(s => s.id === editingStudentId);
+                if (index !== -1) {
+                    students[index] = student;
+                }
+                editingStudentId = null;
+            } else {
+                // Add new
+                students.push(student);
+            }
+
+            localStorage.setItem('gradedStudents', JSON.stringify(students));
+            
+            showToast(`Saved: ${name} (${total}/60)`);
+            clearForm();
+            loadStudents();
+        }
+
+        function clearForm() {
+            document.getElementById('studentName').value = '';
+            editingStudentId = null;
+            
+            Object.keys(scores).forEach(key => {
+                scores[key] = 0;
+                document.getElementById(`score-${key}`).textContent = '0';
+            });
+            
+            updateTotal();
+        }
+
+        function loadStudents() {
+            const students = JSON.parse(localStorage.getItem('gradedStudents') || '[]');
+            const container = document.getElementById('studentList');
+            document.getElementById('studentCount').textContent = students.length;
+
+            if (students.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                        <p>No students graded yet</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = students.map(student => `
+                <div class="student-item" onclick="toggleStudentActions('${student.id}')">
+                    <div>
+                        <div class="student-name">${student.name}</div>
+                        <small style="color: #999">${new Date(student.date).toLocaleDateString()}</small>
+                    </div>
+                    <div class="student-score">${student.total}/60 (${Math.round((student.total/60)*100)}%)</div>
+                </div>
+                <div class="student-actions" id="actions-${student.id}" style="display: none;">
+                    <button class="btn btn-primary" onclick="viewStudent('${student.id}')">👁️ View</button>
+                    <button class="btn btn-secondary" onclick="editStudent('${student.id}')">✏️ Edit</button>
+                    <button class="btn btn-danger" onclick="deleteStudent('${student.id}')">🗑️</button>
+                </div>
+            `).join('');
+        }
+
+        function toggleStudentActions(id) {
+            const actions = document.getElementById(`actions-${id}`);
+            const isVisible = actions.style.display !== 'none';
+            
+            // Hide all other actions
+            document.querySelectorAll('.student-actions').forEach(el => {
+                el.style.display = 'none';
+            });
+            
+            actions.style.display = isVisible ? 'none' : 'flex';
+        }
+
+        function viewStudent(id) {
+            const students = JSON.parse(localStorage.getItem('gradedStudents') || '[]');
+            const student = students.find(s => s.id === id);
+            if (!student) return;
+
+            // Load into form
+            document.getElementById('studentName').value = student.name;
+            Object.keys(student.scores).forEach(key => {
+                scores[key] = student.scores[key];
+                const el = document.getElementById(`score-${key}`);
+                if (el) el.textContent = student.scores[key];
+            });
+            updateTotal();
+            
+            switchTab('grade');
+            showToast('Viewing: ' + student.name);
+        }
+
+        function editStudent(id) {
+            viewStudent(id);
+            editingStudentId = id;
+            showToast('Editing: Click Save to update');
+        }
+
+        function deleteStudent(id) {
+            let students = JSON.parse(localStorage.getItem('gradedStudents') || '[]');
+            const student = students.find(s => s.id === id);
+            
+            if (confirm(`Delete ${student?.name}?`)) {
+                students = students.filter(s => s.id !== id);
+                localStorage.setItem('gradedStudents', JSON.stringify(students));
+                loadStudents();
+                showToast('Student deleted');
+            }
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            
+            if (tab === 'grade') {
+                document.querySelector('.tab:first-child').classList.add('active');
+                document.getElementById('gradeView').classList.add('active');
+            } else {
+                document.querySelector('.tab:last-child').classList.add('active');
+                document.getElementById('studentsView').classList.add('active');
+                loadStudents();
+            }
+        }
+
+        function exportToCSV() {
+            const students = JSON.parse(localStorage.getItem('gradedStudents') || '[]');
+            
+            if (students.length === 0) {
+                showToast('No students to export');
+                return;
+            }
+
+            // Build header
+            const allItems = [...rubricItems.general, ...rubricItems.written, ...rubricItems.visual];
+            const headers = ['Name', 'Date', ...allItems.map(i => i.label), 'Total', 'Percentage'];
+            
+            // Build rows
+            const rows = students.map(student => {
+                const scores = allItems.map(item => student.scores[item.id] || 0);
+                return [
+                    student.name,
+                    new Date(student.date).toLocaleDateString(),
+                    ...scores,
+                    student.total,
+                    Math.round((student.total / 60) * 100) + '%'
+                ];
+            });
+
+            // Create CSV
+            const csvContent = [
+                headers.join(','),
+                ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+            ].join('\n');
+
+            // Download
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `grades_${new Date().toISOString().split('T')[0]}.csv`;
+            link.click();
+            
+            showToast('Downloaded spreadsheet');
+        }
+
+        function confirmClearAll() {
+            document.getElementById('modalTitle').textContent = 'Clear All Data?';
+            document.getElementById('modalMessage').textContent = 'This will delete all saved students. This cannot be undone.';
+            document.getElementById('modalOverlay').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.remove('show');
+        }
+
+        function clearAllData() {
+            localStorage.removeItem('gradedStudents');
+            loadStudents();
+            closeModal();
+            showToast('All data cleared');
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        // Initialize on load
+        init();
+    </script>
+</body>
+</html>
