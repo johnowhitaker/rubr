@@ -428,20 +428,20 @@
             </div>
 
             <div class="card">
-                <h2>Rubric (60 points total)</h2>
+                <h2 id="rubricHeading">Rubric (12 points total)</h2>
                 
-                <div class="section-title">General Requirements</div>
-                <div id="generalSection"></div>
+                <div class="section-title">Presentation</div>
+                <div id="presentationSection"></div>
                 
-                <div class="section-title">Written Components</div>
-                <div id="writtenSection"></div>
+                <div class="section-title">Group Work</div>
+                <div id="groupSection"></div>
                 
-                <div class="section-title">Visual Components</div>
-                <div id="visualSection"></div>
+                <div class="section-title">Class Notes</div>
+                <div id="notesSection"></div>
 
                 <div class="total-display">
                     <div class="label">Total Score</div>
-                    <div class="score" id="totalScore">0 / 60</div>
+                    <div class="score" id="totalScore">0 / 12</div>
                     <div class="percentage" id="percentage">0%</div>
                 </div>
 
@@ -476,49 +476,67 @@
     </div>
 
     <script>
-        // Rubric items with their max points
+        // Rubric items with allowed scoring values from the provided rubric image.
         const rubricItems = {
-            general: [
-                { id: 'labels', label: 'Labels for every component', max: 2 },
-                { id: 'name', label: 'First and Last name written large', max: 2 }
+            presentation: [
+                { id: 'presentation_script', label: 'Presentation Script', max: 2, options: [0, 1, 2] },
+                { id: 'presentation_visual', label: 'Presentation Visual', max: 2, options: [0, 1, 2] },
+                { id: 'overall_presentation', label: 'Overall Presentation', max: 1, options: [0, 0.5, 1] }
             ],
-            written: [
-                { id: 'elective', label: '10 Elective Options', max: 10 },
-                { id: 'wlartcte', label: '6 WL/Art/CTE Options', max: 6 },
-                { id: 'pehealth', label: '2 PE/Health', max: 2 },
-                { id: 'la', label: '4 LA Options', max: 4 },
-                { id: 'math', label: '3 Math Options', max: 3 },
-                { id: 'science', label: '3 Science Options', max: 3 },
-                { id: 'social', label: '4 Social Studies', max: 4 },
-                { id: 'extracurricular', label: '3 Extracurricular Options', max: 3 },
-                { id: 'gpa', label: 'Ideal GPA', max: 1 },
-                { id: 'avggrade', label: 'Ideal average grade per class', max: 1 },
-                { id: 'longterm', label: 'Long-Term SMART Goal', max: 1 },
-                { id: 'longtermupdate', label: 'Progress Update for Long-Term SMART Goal', max: 1 },
-                { id: 'shortterm', label: 'Short-Term SMART Goal', max: 1 },
-                { id: 'shorttermupdate', label: 'Progress Update for Short-Term SMART Goal', max: 1 }
+            group: [
+                { id: 'contribution_group', label: 'Contribution to Group', max: 5, options: [0, 1, 2, 3, 4, 5] }
             ],
-            visual: [
-                { id: 'extrapics', label: '3 Extra-Curricular pictures', max: 3 },
-                { id: 'socialpics', label: '3 Social Life Vision pictures', max: 3 },
-                { id: 'healthpics', label: '3 Health Vision pictures', max: 3 },
-                { id: 'familypics', label: '3 Family Vision pictures', max: 3 },
-                { id: 'posthspics', label: '3 Post-HS Vision pictures', max: 3 }
+            notes: [
+                { id: 'day_of_notes', label: 'Day-of Notes', max: 2, options: [0, 1, 2] }
             ]
         };
+        const allItems = Object.values(rubricItems).flat();
+        const maxPoints = allItems.reduce((total, item) => total + item.max, 0);
 
         // Current scores
         let scores = {};
         let editingStudentId = null;
 
+        function formatScore(value) {
+            if (value === null || value === undefined || value === '') return '';
+            const n = Number(value);
+            if (!Number.isFinite(n)) return '';
+            return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, '');
+        }
+
+        function getAllowedScores(item) {
+            if (Array.isArray(item.options) && item.options.length > 0) {
+                return item.options;
+            }
+            const out = [];
+            for (let i = 0; i <= item.max; i++) out.push(i);
+            return out;
+        }
+
+        function normalizeScore(value, item) {
+            const options = getAllowedScores(item);
+            const n = Number(value);
+            if (!Number.isFinite(n)) return options[0];
+
+            let nearest = options[0];
+            let minDiff = Math.abs(n - nearest);
+            for (const option of options) {
+                const diff = Math.abs(n - option);
+                if (diff < minDiff) {
+                    nearest = option;
+                    minDiff = diff;
+                }
+            }
+            return nearest;
+        }
+
+        function calculateTotal(scoreMap = scores) {
+            return allItems.reduce((sum, item) => sum + normalizeScore(scoreMap[item.id], item), 0);
+        }
+
         // Initialize
         function init() {
-            // Verify total points
-            let totalMax = 0;
-            Object.values(rubricItems).forEach(section => {
-                section.forEach(item => totalMax += item.max);
-            });
-            console.log('Total max points:', totalMax); // Should be 60
+            document.getElementById('rubricHeading').textContent = `Rubric (${formatScore(maxPoints)} points total)`;
 
             // Initialize scores
             Object.values(rubricItems).forEach(section => {
@@ -528,9 +546,9 @@
             });
 
             // Render rubric
-            renderRubricSection('general', 'generalSection');
-            renderRubricSection('written', 'writtenSection');
-            renderRubricSection('visual', 'visualSection');
+            renderRubricSection('presentation', 'presentationSection');
+            renderRubricSection('group', 'groupSection');
+            renderRubricSection('notes', 'notesSection');
 
             // Load students
             loadStudents();
@@ -547,7 +565,7 @@
                     <div class="score-selector">
                         <button class="score-btn minus" onclick="adjustScore('${item.id}', -1)">−</button>
                         <div class="score-display">
-                            <span class="current" id="score-${item.id}">0</span><span class="max">/${item.max}</span>
+                            <span class="current" id="score-${item.id}">0</span><span class="max">/${formatScore(item.max)}</span>
                         </div>
                         <button class="score-btn plus" onclick="adjustScore('${item.id}', 1)">+</button>
                     </div>
@@ -559,12 +577,14 @@
             const item = findItem(id);
             if (!item) return;
 
-            const newScore = scores[id] + delta;
-            if (newScore >= 0 && newScore <= item.max) {
-                scores[id] = newScore;
-                document.getElementById(`score-${id}`).textContent = newScore;
-                updateTotal();
-            }
+            const options = getAllowedScores(item);
+            const current = normalizeScore(scores[id], item);
+            const currentIndex = Math.max(0, options.indexOf(current));
+            const nextIndex = Math.max(0, Math.min(options.length - 1, currentIndex + delta));
+
+            scores[id] = options[nextIndex];
+            document.getElementById(`score-${id}`).textContent = formatScore(scores[id]);
+            updateTotal();
         }
 
         function findItem(id) {
@@ -576,9 +596,9 @@
         }
 
         function updateTotal() {
-            const total = Object.values(scores).reduce((sum, score) => sum + score, 0);
-            document.getElementById('totalScore').textContent = `${total} / 60`;
-            document.getElementById('percentage').textContent = `${Math.round((total / 60) * 100)}%`;
+            const total = calculateTotal();
+            document.getElementById('totalScore').textContent = `${formatScore(total)} / ${formatScore(maxPoints)}`;
+            document.getElementById('percentage').textContent = `${Math.round((total / maxPoints) * 100)}%`;
         }
 
         function saveStudent() {
@@ -591,7 +611,7 @@
                 return;
             }
 
-            const total = Object.values(scores).reduce((sum, score) => sum + score, 0);
+            const total = calculateTotal();
             
             const student = {
                 id: editingStudentId || Date.now().toString(),
@@ -618,7 +638,7 @@
 
             localStorage.setItem('gradedStudents', JSON.stringify(students));
             
-            showToast(`Saved: ${name} (${total}/60)`);
+            showToast(`Saved: ${name} (${formatScore(total)}/${formatScore(maxPoints)})`);
             clearForm();
             loadStudents();
         }
@@ -629,7 +649,7 @@
             
             Object.keys(scores).forEach(key => {
                 scores[key] = 0;
-                document.getElementById(`score-${key}`).textContent = '0';
+                document.getElementById(`score-${key}`).textContent = formatScore(0);
             });
             
             updateTotal();
@@ -655,20 +675,24 @@
                 return;
             }
 
-            container.innerHTML = students.map(student => `
-                <div class="student-item" onclick="toggleStudentActions('${student.id}')">
-                    <div>
-                        <div class="student-name">${student.name}</div>
-                        <small style="color: #999">${new Date(student.date).toLocaleDateString()}</small>
+            container.innerHTML = students.map(student => {
+                const total = calculateTotal(student.scores || {});
+                const percent = Math.round((total / maxPoints) * 100);
+                return `
+                    <div class="student-item" onclick="toggleStudentActions('${student.id}')">
+                        <div>
+                            <div class="student-name">${student.name}</div>
+                            <small style="color: #999">${new Date(student.date).toLocaleDateString()}</small>
+                        </div>
+                        <div class="student-score">${formatScore(total)}/${formatScore(maxPoints)} (${percent}%)</div>
                     </div>
-                    <div class="student-score">${student.total}/60 (${Math.round((student.total/60)*100)}%)</div>
-                </div>
-                <div class="student-actions" id="actions-${student.id}" style="display: none;">
-                    <button class="btn btn-primary" onclick="viewStudent('${student.id}')">👁️ View</button>
-                    <button class="btn btn-secondary" onclick="editStudent('${student.id}')">✏️ Edit</button>
-                    <button class="btn btn-danger" onclick="deleteStudent('${student.id}')">🗑️</button>
-                </div>
-            `).join('');
+                    <div class="student-actions" id="actions-${student.id}" style="display: none;">
+                        <button class="btn btn-primary" onclick="viewStudent('${student.id}')">👁️ View</button>
+                        <button class="btn btn-secondary" onclick="editStudent('${student.id}')">✏️ Edit</button>
+                        <button class="btn btn-danger" onclick="deleteStudent('${student.id}')">🗑️</button>
+                    </div>
+                `;
+            }).join('');
         }
 
         function toggleStudentActions(id) {
@@ -687,13 +711,19 @@
             const students = JSON.parse(localStorage.getItem('gradedStudents') || '[]');
             const student = students.find(s => s.id === id);
             if (!student) return;
+            const studentScores = student.scores || {};
 
             // Load into form
             document.getElementById('studentName').value = student.name;
-            Object.keys(student.scores).forEach(key => {
-                scores[key] = student.scores[key];
+            allItems.forEach(item => {
+                scores[item.id] = 0;
+            });
+            Object.keys(studentScores).forEach(key => {
+                const item = findItem(key);
+                if (!item) return;
+                scores[key] = normalizeScore(studentScores[key], item);
                 const el = document.getElementById(`score-${key}`);
-                if (el) el.textContent = student.scores[key];
+                if (el) el.textContent = formatScore(scores[key]);
             });
             updateTotal();
             
@@ -742,18 +772,19 @@
             }
 
             // Build header
-            const allItems = [...rubricItems.general, ...rubricItems.written, ...rubricItems.visual];
             const headers = ['Name', 'Date', ...allItems.map(i => i.label), 'Total', 'Percentage'];
             
             // Build rows
             const rows = students.map(student => {
-                const scores = allItems.map(item => student.scores[item.id] || 0);
+                const studentScores = student.scores || {};
+                const scores = allItems.map(item => studentScores[item.id] || 0);
+                const total = calculateTotal(studentScores);
                 return [
                     student.name,
                     new Date(student.date).toLocaleDateString(),
                     ...scores,
-                    student.total,
-                    Math.round((student.total / 60) * 100) + '%'
+                    total,
+                    Math.round((total / maxPoints) * 100) + '%'
                 ];
             });
 

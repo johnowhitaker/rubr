@@ -394,7 +394,7 @@
           <h1>Students</h1>
           <div class="sub">Local-only grading (saved in this browser)</div>
         </div>
-        <div class="pill" id="maxPill">Max: 60</div>
+        <div class="pill" id="maxPill">Max: 12</div>
       </div>
 
       <div class="content">
@@ -458,49 +458,33 @@
 (() => {
   const STORAGE_KEY = "rubric_grader_v1";
 
-  // Rubric extracted from the provided image (max total should be 60).
+  // Rubric from the provided presentation rubric image.
   const RUBRIC = [
     {
-      section: "General",
+      section: "Presentation",
       items: [
-        { id: "labels_every_component", label: "Labels: for every component (ie “Elective Options,” “Long-Term SMART Goal,” “Family Visions,” etc.)", max: 2 },
-        { id: "name_large_period", label: "First and Last name written large, with a small class period notation", max: 2 },
+        { id: "presentation_script", label: "Presentation Script", max: 2, options: [0, 1, 2] },
+        { id: "presentation_visual", label: "Presentation Visual", max: 2, options: [0, 1, 2] },
+        { id: "overall_presentation", label: "Overall Presentation", max: 1, options: [0, 0.5, 1] },
       ]
     },
     {
-      section: "Written Components",
+      section: "Group Work",
       items: [
-        { id: "elective_10", label: "10 Elective Options", max: 10 },
-        { id: "wl_art_cte_6", label: "6 WL/Art/CTE Options", max: 6 },
-        { id: "pe_health_2", label: "2 PE/Health", max: 2 },
-        { id: "la_4", label: "4 LA Options", max: 4 },
-        { id: "math_3", label: "3 Math Options", max: 3 },
-        { id: "science_3", label: "3 Science Options", max: 3 },
-        { id: "social_studies_4", label: "4 Social Studies", max: 4 },
-        { id: "extracurricular_3", label: "3 Extracurricular Options", max: 3 },
-        { id: "ideal_gpa", label: "Ideal GPA", max: 1 },
-        { id: "ideal_avg_grade", label: "Ideal average grade per class", max: 1 },
-        { id: "long_term_smart", label: "Long-Term SMART Goal", max: 1 },
-        { id: "progress_long_term", label: "Progress Update for Long-Term SMART Goal", max: 1 },
-        { id: "short_term_smart", label: "Short-Term SMART Goal", max: 1 },
-        // Image shows repeated “Long-Term” here; likely intended “Short-Term”.
-        { id: "progress_short_term", label: "Progress Update (listed as “Long-Term” on rubric)", max: 1 },
+        { id: "contribution_group", label: "Contribution to Group", max: 5, options: [0, 1, 2, 3, 4, 5] },
       ]
     },
     {
-      section: "Visual Components",
+      section: "Class Notes",
       items: [
-        { id: "pics_extracurricular", label: "3 pictures that represent your Extra-Curricular Options", max: 3 },
-        { id: "pics_social_life", label: "3 Social Life Vision pictures", max: 3 },
-        { id: "pics_health", label: "3 Health Vision pictures", max: 3 },
-        { id: "pics_family", label: "3 Family Vision pictures", max: 3 },
-        { id: "pics_post_hs", label: "3 Post-HS Vision pictures", max: 3 },
+        { id: "day_of_notes", label: "Day-of Notes", max: 2, options: [0, 1, 2] },
       ]
     }
   ];
 
   const ALL_ITEMS = RUBRIC.flatMap(s => s.items);
   const MAX_TOTAL = ALL_ITEMS.reduce((a, it) => a + it.max, 0);
+  const EXPECTED_TOTAL = 12;
 
   // --- State ---
   let state = loadState();
@@ -533,12 +517,34 @@
 
   // --- UI helpers ---
   function fmtPct(n){ return (Math.round(n * 10) / 10).toFixed(1) + "%"; }
-  function clampInt(v, min, max){
+  function fmtScore(n){
+    if (n === null || n === undefined || n === "") return "";
+    const num = Number(n);
+    if (!Number.isFinite(num)) return "";
+    return Number.isInteger(num) ? String(num) : num.toFixed(1).replace(/\.0$/, "");
+  }
+  function getAllowedScores(item){
+    if (Array.isArray(item.options) && item.options.length) return item.options;
+    const options = [];
+    for (let i = 0; i <= item.max; i++) options.push(i);
+    return options;
+  }
+  function clampScore(v, item){
     if (v === "" || v === null || v === undefined) return null;
     const n = Number(v);
     if (!Number.isFinite(n)) return null;
-    const i = Math.round(n);
-    return Math.max(min, Math.min(max, i));
+    const options = getAllowedScores(item);
+
+    let nearest = options[0];
+    let minDiff = Math.abs(n - nearest);
+    for (const option of options){
+      const diff = Math.abs(n - option);
+      if (diff < minDiff){
+        nearest = option;
+        minDiff = diff;
+      }
+    }
+    return nearest;
   }
   function nowIso(){ return new Date().toISOString(); }
   function shortDate(iso){
@@ -554,7 +560,7 @@
     for (const it of ALL_ITEMS){
       const v = scores[it.id];
       if (v === null || v === undefined || v === "") { missing++; continue; }
-      const n = clampInt(v, 0, it.max);
+      const n = clampScore(v, it);
       if (n === null) { missing++; continue; }
       total += n;
     }
@@ -631,9 +637,9 @@
   function render(){
     // Max pill + check sum
     els.maxPill.textContent = "Max: " + MAX_TOTAL;
-    els.maxPill.classList.toggle("warn", MAX_TOTAL !== 60);
-    els.maxPill.classList.toggle("ok", MAX_TOTAL === 60);
-    els.maxPill.title = (MAX_TOTAL === 60) ? "Rubric totals to 60" : ("Rubric totals to " + MAX_TOTAL + " (expected 60)");
+    els.maxPill.classList.toggle("warn", MAX_TOTAL !== EXPECTED_TOTAL);
+    els.maxPill.classList.toggle("ok", MAX_TOTAL === EXPECTED_TOTAL);
+    els.maxPill.title = (MAX_TOTAL === EXPECTED_TOTAL) ? `Rubric totals to ${EXPECTED_TOTAL}` : ("Rubric totals to " + MAX_TOTAL + ` (expected ${EXPECTED_TOTAL})`);
 
     // Storage hint
     const used = state.students.length;
@@ -681,7 +687,7 @@
         right.className = "studentScore";
         const score = document.createElement("div");
         score.className = "badge";
-        score.textContent = `${total}/${MAX_TOTAL}`;
+        score.textContent = `${fmtScore(total)}/${fmtScore(MAX_TOTAL)}`;
         const inc = document.createElement("div");
         inc.className = "badge" + (missing ? " incomplete" : "");
         inc.textContent = missing ? `${missing} unscored` : "Complete";
@@ -709,7 +715,7 @@
         <div class="empty">
           <div style="font-weight:700;margin-bottom:6px">No student selected</div>
           <div>Add a student from the left, then enter scores for each rubric item. Scores autosave.</div>
-          <div style="margin-top:10px;color:var(--muted2)">Rubric max total detected: <b>${MAX_TOTAL}</b> (expected 60).</div>
+          <div style="margin-top:10px;color:var(--muted2)">Rubric max total detected: <b>${MAX_TOTAL}</b> (expected ${EXPECTED_TOTAL}).</div>
         </div>
       `;
       return;
@@ -721,8 +727,8 @@
 
     const totals = computeStudentTotals(current);
     els.studentTitle.textContent = current.name || "(unnamed)";
-    els.studentSubtitle.textContent = `${current.period ? "Period " + current.period + " • " : ""}${totals.total}/${MAX_TOTAL} • ${fmtPct(totals.pct)}${totals.missing ? " • " + totals.missing + " unscored" : ""}`;
-    els.mobileTotalPill.textContent = `Total: ${totals.total}/${MAX_TOTAL}`;
+    els.studentSubtitle.textContent = `${current.period ? "Period " + current.period + " • " : ""}${fmtScore(totals.total)}/${fmtScore(MAX_TOTAL)} • ${fmtPct(totals.pct)}${totals.missing ? " • " + totals.missing + " unscored" : ""}`;
+    els.mobileTotalPill.textContent = `Total: ${fmtScore(totals.total)}/${fmtScore(MAX_TOTAL)}`;
 
     // Build rubric UI
     els.mainContent.innerHTML = "";
@@ -737,7 +743,7 @@
     left.className = "totalsLeft";
     const big = document.createElement("div");
     big.className = "big";
-    big.textContent = `${totals.total}/${MAX_TOTAL} (${fmtPct(totals.pct)})`;
+    big.textContent = `${fmtScore(totals.total)}/${fmtScore(MAX_TOTAL)} (${fmtPct(totals.pct)})`;
     const small = document.createElement("div");
     small.className = "small";
     small.textContent = totals.missing ? `${totals.missing} item(s) unscored` : `All items scored • Updated ${shortDate(current.updatedAt)}`;
@@ -763,7 +769,7 @@
 
       const secMax = secItems.reduce((a,i) => a + i.max, 0);
       const secTotal = secItems.reduce((a,i) => {
-        const v = clampInt((current.scores||{})[i.id], 0, i.max);
+        const v = clampScore((current.scores||{})[i.id], i);
         return a + (v === null ? 0 : v);
       }, 0);
 
@@ -773,7 +779,7 @@
       h2.textContent = sec.section;
       const sm = document.createElement("div");
       sm.className = "small";
-      sm.textContent = `${secTotal}/${secMax}`;
+      sm.textContent = `${fmtScore(secTotal)}/${fmtScore(secMax)}`;
       titleRow.appendChild(h2);
       titleRow.appendChild(sm);
       secCard.appendChild(titleRow);
@@ -795,7 +801,7 @@
     t.textContent = item.label;
     const m = document.createElement("div");
     m.className = "max";
-    m.textContent = `Max: ${item.max}`;
+    m.textContent = `Max: ${fmtScore(item.max)}`;
     left.appendChild(t);
     left.appendChild(m);
 
@@ -810,9 +816,10 @@
     inp.type = "number";
     inp.min = "0";
     inp.max = String(item.max);
+    inp.step = getAllowedScores(item).some(v => !Number.isInteger(v)) ? "0.5" : "1";
     inp.inputMode = "numeric";
     inp.value = (student.scores && student.scores[item.id] !== undefined && student.scores[item.id] !== null)
-      ? String(student.scores[item.id])
+      ? fmtScore(clampScore(student.scores[item.id], item))
       : "";
 
     const plus = document.createElement("button");
@@ -825,7 +832,7 @@
     maxBtn.textContent = "Max";
 
     function setScore(next){
-      const v = (next === "" ? null : clampInt(next, 0, item.max));
+      const v = (next === "" ? null : clampScore(next, item));
       // store null for blank; number for actual
       if (!student.scores) student.scores = {};
       if (v === null) {
@@ -833,21 +840,25 @@
         inp.value = "";
       } else {
         student.scores[item.id] = v;
-        inp.value = String(v);
+        inp.value = fmtScore(v);
       }
       updateStudent(student.id, { scores: student.scores });
       render(); // simple + robust; rubric is small
     }
 
     minus.onclick = () => {
-      const cur = clampInt(inp.value, 0, item.max);
-      const next = (cur === null) ? 0 : Math.max(0, cur - 1);
-      setScore(next);
+      const options = getAllowedScores(item);
+      const cur = clampScore(inp.value, item);
+      const idx = (cur === null) ? -1 : options.indexOf(cur);
+      const nextIdx = idx <= 0 ? 0 : idx - 1;
+      setScore(options[nextIdx]);
     };
     plus.onclick = () => {
-      const cur = clampInt(inp.value, 0, item.max);
-      const next = (cur === null) ? 1 : Math.min(item.max, cur + 1);
-      setScore(next);
+      const options = getAllowedScores(item);
+      const cur = clampScore(inp.value, item);
+      const idx = (cur === null) ? -1 : options.indexOf(cur);
+      const nextIdx = idx < 0 ? Math.min(1, options.length - 1) : Math.min(options.length - 1, idx + 1);
+      setScore(options[nextIdx]);
     };
     maxBtn.onclick = () => setScore(item.max);
 
@@ -944,7 +955,8 @@
         (Math.round(totals.pct * 10) / 10).toFixed(1),
         ...ALL_ITEMS.map(it => {
           const v = s.scores ? s.scores[it.id] : undefined;
-          return (v === undefined || v === null || v === "") ? "" : clampInt(v, 0, it.max);
+          const score = clampScore(v, it);
+          return score === null ? "" : fmtScore(score);
         })
       ];
       lines.push(row.map(csvCell).join(","));
